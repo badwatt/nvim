@@ -13,7 +13,7 @@ M.config = {
           key = "<backspace>",
           desc = " Restore last session",
           action = function()
-            Utils.mini.sessions.restore_session()
+            Utils.sessions.restore()
           end,
         },
         {
