@@ -51,7 +51,9 @@ Utils.mini.sessions.select_session = function()
       layout = { title = " Select a session: " },
     },
     on_change = function()
-      vim.cmd.startinsert()
+      if vim.bo.modifiable then
+        vim.cmd.startinsert()
+      end
     end,
     win = {
       input = {

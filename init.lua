@@ -1,6 +1,8 @@
 ------------------------------------
 -- NVIM
 ------------------------------------
+vim.loader.enable()
+
 require("utils")
 
 Utils.require({

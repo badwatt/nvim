@@ -1,6 +1,5 @@
 Pack.add({ "https://github.com/nvim-mini/mini.sessions" })
 
-local current_session = nil
 local sessions_directory = vim.fn.stdpath("data") .. "/sessions/"
 
 local MiniSessions = require("mini.sessions")
@@ -33,8 +32,7 @@ MiniSessions.setup({
       delete = nil,
     },
     post = {
-      read = function(item)
-        current_session = item.name
+      read = function()
         arrow()
       end,
       write = nil,
@@ -42,15 +40,15 @@ MiniSessions.setup({
     },
   },
   verbose = { read = false, write = true, delete = true },
+})
 
-  vim.api.nvim_create_autocmd("VimLeavePre", {
-    callback = function()
-      if Utils.mini.sessions.has_valid_buffers() and not current_session then
-        local session = require("mini.sessions")
-        session.write("draft")
-      end
-    end,
-  }),
+vim.api.nvim_create_autocmd("VimLeavePre", {
+  callback = function()
+    if Utils.mini.sessions.has_valid_buffers() and vim.v.this_session == "" then
+      local session = require("mini.sessions")
+      session.write("draft")
+    end
+  end,
 })
 
 vim.keymap.set("n", "<leader>wl", function()
@@ -66,8 +64,9 @@ vim.keymap.set("n", "<leader>w<backspace>", function()
 end, { desc = "Restore Last Session" })
 
 vim.keymap.set("n", "<leader>ww", function()
-  if current_session then
-    vim.notify("Current session: " .. current_session, vim.log.levels.INFO)
+  local session = vim.v.this_session
+  if session ~= "" then
+    vim.notify("Current session: " .. vim.fs.basename(session), vim.log.levels.INFO)
   else
     vim.notify("No current session", vim.log.levels.WARN)
   end

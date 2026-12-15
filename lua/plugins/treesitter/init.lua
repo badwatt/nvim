@@ -44,9 +44,9 @@ vim.api.nvim_create_autocmd("FileType", {
         vim.bo[buf].syntax = "ON"
         vim.wo.foldlevel = 99
         vim.wo.foldmethod = "expr"
-        vim.wo.foldexpr = "v:lua.vim.treesitter.foldexpr()"
-        vim.wo.foldtext = "v:lua.vim.lsp.foldtext()" --"v:lua.vim.treesitter.foldtext()"
-        vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+        vim.wo.foldexpr = vim.treesitter.foldexpr
+        vim.wo.foldtext = vim.lsp.foldtext
+        vim.bo[buf].indentexpr = treesitter.indentexpr
       end
     end)
   end,

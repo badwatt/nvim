@@ -12,6 +12,7 @@ vim.api.nvim_create_autocmd("User", {
     _G.bt = function()
       Snacks.debug.backtrace()
     end
+    ---@diagnostic disable-next-line: duplicate-set-field
     vim.print = function(_, ...)
       dd(...)
     end

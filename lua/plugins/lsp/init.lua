@@ -1,4 +1,6 @@
-local LSP_TOOLS = {
+vim.lsp.log.set_level(vim.log.levels.ERROR)
+
+local TOOLS = {
   "goimports",
   "kdlfmt",
   "kulala-fmt",
@@ -16,6 +18,9 @@ local DEBUGGERS = {
   "js-debug-adapter",
 }
 
-vim.lsp.log.set_level(vim.log.levels.ERROR)
+require("plugins.lsp.js_linters").install()
 
-Utils.lsp.setup(LSP_TOOLS, DEBUGGERS)
+Utils.lsp.setup({
+  tools = TOOLS,
+  debuggers = DEBUGGERS,
+})

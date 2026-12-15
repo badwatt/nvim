@@ -31,7 +31,8 @@ end
 
 ---@param targetPrefix string
 ---@param depth number
----@param buildCommand string
+---@param buildCommand string|string[]
+---@return string|thread
 Utils.debugger.find_debug_target = function(targetPrefix, depth, buildCommand)
   local dap = require("dap")
   local targets = {}

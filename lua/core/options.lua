@@ -4,7 +4,7 @@
 vim.g.mapleader = " "
 vim.g.maplocalleader = vim.g.mapleader
 ------------------------------------
-vim.g.autocomplete = false
+vim.g.native_completion = false
 vim.g.autosave = true
 vim.g.inlayhints = false
 vim.g.lualine = "auto"
@@ -14,7 +14,6 @@ if vim.fn.exists("syntax_on") ~= 1 then
   vim.cmd("syntax enable")
 end
 ------------------------------------
-vim.o.autochdir = true
 vim.o.autocomplete = false
 vim.o.autoread = true
 vim.o.autowrite = vim.g.autosave
@@ -61,8 +60,8 @@ vim.o.wildmode = "noselect:lastused"
 vim.o.wildoptions = "pum,fuzzy"
 vim.o.winborder = "rounded"
 vim.o.wrap = false
-vim.opt.listchars = { tab = "» ", trail = "·", nbsp = "␣" }
-vim.opt.shortmess:append({ c = true })
+vim.o.listchars = { tab = "» ", trail = "·", nbsp = "␣" }
+vim.opt.shortmess:append("c")
 ------------------------------------
 if vim.env.SSH_CONNECTION then
   local function vim_paste()
@@ -87,19 +86,15 @@ end
 ------------------------------------
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
-vim.g.loaded_netrwSettings = 1
-vim.g.loaded_netrwFileHandlers = 1
+if Flags.explorer ~= false then
+  vim.g.loaded_nvim_dir_plugin = 1
+end
 vim.g.loaded_gzip = 1
 vim.g.loaded_zip = 1
 vim.g.loaded_zipPlugin = 1
+vim.g.loaded_nvim_zip_plugin = 1
 vim.g.loaded_tar = 1
 vim.g.loaded_tarPlugin = 1
-vim.g.loaded_getscript = 1
-vim.g.loaded_getscriptPlugin = 1
-vim.g.loaded_vimball = 1
-vim.g.loaded_vimballPlugin = 1
 vim.g.loaded_2html_plugin = 1
-vim.g.loaded_logipat = 1
-vim.g.loaded_rrhelper = 1
 vim.g.loaded_spellfile_plugin = 1
 vim.g.loaded_matchit = 1

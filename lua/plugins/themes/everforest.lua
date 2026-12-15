@@ -1,3 +1,4 @@
+---@diagnostic disable: undefined-doc-name, undefined-field, inject-field
 Pack.add({ { src = "https://github.com/neanias/everforest-nvim", name = "everforest" } })
 
 local everforest = require("everforest")
@@ -26,8 +27,7 @@ everforest.setup({
     hl.CursorLineNr = { fg = palette.yellow }
   end,
 
-  ---@param palette Palette
-  colours_override = function(palette) end,
+  colours_override = function() end,
 })
 
 vim.cmd.colorscheme("everforest")

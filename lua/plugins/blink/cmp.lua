@@ -1,4 +1,4 @@
-if vim.g.autocomplete then
+if vim.g.native_completion then
   return {}
 end
 
