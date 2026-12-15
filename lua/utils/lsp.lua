@@ -103,6 +103,10 @@ end
 
 ---@param buf integer
 local function attach_keymaps(buf)
+  if vim.b[buf].lsp_keymaps_set then
+    return
+  end
+
   local function map(mode, lhs, rhs, desc)
     vim.keymap.set(mode, lhs, rhs, { noremap = true, silent = true, buffer = buf, desc = desc })
   end
@@ -146,6 +150,8 @@ local function attach_keymaps(buf)
   vim.keymap.set({ "n", "x" }, "<a-i>", function()
     vim.lsp.buf.selection_range(-vim.v.count1)
   end, { buffer = buf, desc = "Selection range: inner" })
+
+  vim.b[buf].lsp_keymaps_set = true
 end
 
 ---@param client vim.lsp.Client

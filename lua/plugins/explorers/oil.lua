@@ -3,8 +3,9 @@ Pack.add({ "https://github.com/stevearc/oil.nvim" })
 local oil = require("oil")
 
 local go_to = function(dir)
-  if vim.fn.isdirectory(dir) then
-    return "<CMD>edit " .. dir .. "<CR>"
+  dir = vim.fn.expand(dir)
+  if vim.fn.isdirectory(dir) == 1 then
+    return "<CMD>edit " .. vim.fn.fnameescape(dir) .. "<CR>"
   end
 end
 

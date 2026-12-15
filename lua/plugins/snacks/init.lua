@@ -4,7 +4,8 @@ local opts = Utils.get_config("plugins/snacks")
 
 Snacks.setup(opts)
 
-vim.api.nvim_create_autocmd("User", {
+vim.api.nvim_create_autocmd("VimEnter", {
+  once = true,
   callback = function()
     _G.dd = function(...)
       Snacks.debug.inspect(...)
@@ -13,8 +14,9 @@ vim.api.nvim_create_autocmd("User", {
       Snacks.debug.backtrace()
     end
     ---@diagnostic disable-next-line: duplicate-set-field
-    vim.print = function(_, ...)
+    vim.print = function(...)
       dd(...)
+      return ...
     end
 
     --stylua: ignore start
