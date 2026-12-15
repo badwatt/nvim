@@ -169,16 +169,28 @@ local function enable_inline_completion(client, buf)
     return
   end
 
-  vim.lsp.inline_completion.enable(Flags.suggestions == "lsp")
+  vim.lsp.inline_completion.enable(Flags.suggestions == "lsp", { client_id = client.id, bufnr = buf })
 
   if not vim.lsp.inline_completion.is_enabled({ client_id = client.id, bufnr = buf }) then
     return
   end
 
+  local sidekick = Utils.require_safe("sidekick")
+
   vim.keymap.set("i", "<Tab>", function()
-    if not vim.lsp.inline_completion.get({ bufnr = buf }) then
-      return "<Tab>"
+    if sidekick and sidekick.nes_jump_or_apply() then
+      return
     end
+
+    if vim.lsp.inline_completion.get({ bufnr = buf }) then
+      return
+    end
+
+    if vim.snippet.active({ direction = 1 }) then
+      return "<Cmd>lua vim.snippet.jump(1)<CR>"
+    end
+
+    return "<Tab>"
   end, { expr = true, replace_keycodes = true, buffer = buf, desc = "Apply inline completion suggestion" })
 
   vim.keymap.set("i", "<a-n>", function()

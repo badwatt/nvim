@@ -32,12 +32,8 @@ sidekick.setup({
   },
 })
 
-vim.keymap.set({ "i", "n" }, "<tab>", function()
+vim.keymap.set("n", "<tab>", function()
   if sidekick.nes_jump_or_apply() then
-    return
-  end
-
-  if vim.lsp.inline_completion.get() then
     return
   end
 
