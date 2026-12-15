@@ -20,8 +20,6 @@ tokyonight.setup({
   on_colors = function() end,
 
   on_highlights = function(hl, c)
-    hl.BlinkCmpDocBorder = { fg = c.comment }
-    hl.BlinkCmpMenuBorder = { fg = c.comment }
     hl.FloatBorder = { fg = c.comment }
     hl.NormalFloat = { bg = c.none }
     hl.StatusLine = { bg = c.none }

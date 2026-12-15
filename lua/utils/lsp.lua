@@ -16,17 +16,7 @@ function Utils.lsp.servers()
 end
 
 local function apply_global_config()
-  local capabilities
-
-  local ok, blink = pcall(require, "blink.cmp")
-  if ok then
-    capabilities = blink.get_lsp_capabilities(nil, true)
-    capabilities.textDocument.onTypeFormatting = { dynamicRegistration = false }
-  else
-    capabilities = vim.lsp.protocol.make_client_capabilities()
-  end
-
-  vim.lsp.config("*", { capabilities = capabilities })
+  vim.lsp.config("*", { capabilities = vim.lsp.protocol.make_client_capabilities() })
 
   vim.filetype.add({
     extension = {
@@ -151,36 +141,6 @@ local function attach_keymaps(buf)
     vim.lsp.buf.selection_range(-vim.v.count1)
   end, { buffer = buf, desc = "Selection range: inner" })
 
-  vim.b[buf].lsp_keymaps_set = true
-end
-
----@param client vim.lsp.Client
----@param buf integer
-local function enable_completion(client, buf)
-  if not vim.g.native_completion or not client:supports_method(methods.textDocument_completion, buf) then
-    return
-  end
-
-  vim.lsp.completion.enable(true, client.id, buf, { autotrigger = true })
-
-  vim.keymap.set("i", "<c-space>", function()
-    vim.lsp.completion.get()
-  end, { noremap = true, silent = true, buffer = buf, desc = "Trigger completion" })
-end
-
----@param client vim.lsp.Client
----@param buf integer
-local function enable_inline_completion(client, buf)
-  if not client:supports_method(methods.textDocument_inlineCompletion, buf) then
-    return
-  end
-
-  vim.lsp.inline_completion.enable(Flags.suggestions == "lsp", { client_id = client.id, bufnr = buf })
-
-  if not vim.lsp.inline_completion.is_enabled({ client_id = client.id, bufnr = buf }) then
-    return
-  end
-
   local sidekick = Utils.require_safe("sidekick")
 
   vim.keymap.set("i", "<Tab>", function()
@@ -197,7 +157,40 @@ local function enable_inline_completion(client, buf)
     end
 
     return "<Tab>"
-  end, { expr = true, replace_keycodes = true, buffer = buf, desc = "Apply inline completion suggestion" })
+  end, { expr = true, replace_keycodes = true, buffer = buf, desc = "Apply suggestion or jump to next snippet placeholder" })
+
+  vim.b[buf].lsp_keymaps_set = true
+end
+
+---@param client vim.lsp.Client
+---@param buf integer
+local function enable_completion(client, buf)
+  if not client:supports_method(methods.textDocument_completion, buf) then
+    return
+  end
+
+  vim.lsp.completion.enable(true, client.id, buf, {
+    autotrigger = true,
+    commit_characters = false,
+    convert = function(item)
+      local kind = vim.lsp.protocol.CompletionItemKind[item.kind]
+      return { kind = Utils.icons.kind.v1[kind] or kind, menu = "lsp" }
+    end,
+  })
+end
+
+---@param client vim.lsp.Client
+---@param buf integer
+local function enable_inline_completion(client, buf)
+  if not client:supports_method(methods.textDocument_inlineCompletion, buf) then
+    return
+  end
+
+  vim.lsp.inline_completion.enable(Flags.suggestions == "lsp", { client_id = client.id, bufnr = buf })
+
+  if not vim.lsp.inline_completion.is_enabled({ client_id = client.id, bufnr = buf }) then
+    return
+  end
 
   vim.keymap.set("i", "<a-n>", function()
     vim.lsp.inline_completion.select({ bufnr = buf, count = 1 })

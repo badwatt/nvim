@@ -5,8 +5,6 @@ local everblush = require("everblush")
 everblush.setup({
   transparent_background = false,
   override = {
-    BlinkCmpDocBorder = { fg = "Comment" },
-    BlinkCmpMenuBorder = { fg = "Comment" },
     FloatBorder = { fg = "Comment" },
     NormalFloat = { bg = "none" },
     StatusLine = { bg = "none" },

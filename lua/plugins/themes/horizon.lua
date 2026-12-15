@@ -4,8 +4,6 @@ local horizon = require("horizon")
 
 horizon.setup()
 
-vim.api.nvim_set_hl(0, "BlinkCmpDocBorder", { fg = Utils.color("Comment") })
-vim.api.nvim_set_hl(0, "BlinkCmpMenuBorder", { fg = Utils.color("Comment") })
 vim.api.nvim_set_hl(0, "FloatBorder", { bg = "none", fg = Utils.color("Comment") })
 vim.api.nvim_set_hl(0, "Normal", { bg = Utils.color("Normal", "bg") })
 vim.api.nvim_set_hl(0, "NormalFloat", { bg = "none", fg = Utils.color("Text") })

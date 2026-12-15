@@ -4,7 +4,6 @@
 vim.g.mapleader = " "
 vim.g.maplocalleader = vim.g.mapleader
 ------------------------------------
-vim.g.native_completion = false
 vim.g.autosave = true
 vim.g.inlayhints = false
 vim.g.lualine = "auto"
