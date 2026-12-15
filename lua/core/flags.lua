@@ -22,7 +22,7 @@ local flags = {
   explorer = { default = "yazi", options = explorers },
   logo = { default = "neovim", options = logos },
   mason = false,
-  suggestions = { default = false, options = { "lsp", "neocodeium", false } },
+  suggestions = { default = false, options = { "lsp", false } },
   tests = false,
   theme = { default = "catppuccin", options = themes },
 }
