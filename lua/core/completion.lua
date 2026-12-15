@@ -1,6 +1,82 @@
 vim.o.completeitemalign = "kind,abbr,menu"
 vim.o.pumheight = 10
+vim.o.pumborder = "rounded"
 vim.o.autocompletedelay = 40
+
+local kind_groups = {
+  Function = "Function",
+  Method = "Function",
+  Constructor = "Function",
+  Field = "Identifier",
+  Property = "Identifier",
+  Variable = "Identifier",
+  Reference = "Identifier",
+  Class = "Type",
+  Struct = "Type",
+  Interface = "Type",
+  Enum = "Type",
+  EnumMember = "Constant",
+  TypeParameter = "Type",
+  Module = "Include",
+  Namespace = "Include",
+  Constant = "Constant",
+  Value = "Number",
+  Unit = "Number",
+  Boolean = "Boolean",
+  Number = "Number",
+  Keyword = "Keyword",
+  Operator = "Operator",
+  Snippet = "Special",
+  Color = "Special",
+  Event = "Special",
+  File = "Directory",
+  Folder = "Directory",
+  Text = "Comment",
+}
+
+local function setup_highlights()
+  local function link(from, to)
+    vim.api.nvim_set_hl(0, from, { link = to })
+  end
+
+  link("PmenuBorder", "FloatBorder")
+  link("PmenuKind", "Comment")
+  link("PmenuExtra", "Comment")
+  link("PmenuExtraSel", "Comment")
+  vim.api.nvim_set_hl(0, "PmenuMatch", { bold = true })
+  vim.api.nvim_set_hl(0, "PmenuMatchSel", { bold = true })
+
+  local selection = Utils.color({ "CursorLine", "Visual" }, "bg")
+  vim.api.nvim_set_hl(0, "PmenuSel", selection and { bg = selection, bold = true } or { bold = true })
+
+  for kind, group in pairs(kind_groups) do
+    link("CompletionKind" .. kind, group)
+  end
+end
+
+setup_highlights()
+vim.api.nvim_create_autocmd("ColorScheme", { callback = setup_highlights })
+
+local function style_preview()
+  local win = vim.fn.complete_info().preview_winid
+  if not win or win <= 0 or not vim.api.nvim_win_is_valid(win) then
+    return
+  end
+
+  local ok, config = pcall(vim.api.nvim_win_get_config, win)
+  if not ok or config.relative == "" or config.external then
+    return
+  end
+
+  local border = string.gsub(vim.o.winborder ~= "" and vim.o.winborder or "rounded", ",.*", "")
+  pcall(vim.api.nvim_win_set_config, win, { border = border })
+end
+
+vim.api.nvim_create_autocmd("CompleteChanged", {
+  callback = function()
+    vim.schedule(style_preview)
+  end,
+})
 
 local function scroll_docs(key, direction)
   if vim.fn.pumvisible() == 0 then

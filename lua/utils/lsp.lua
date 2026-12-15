@@ -173,8 +173,11 @@ local function enable_completion(client, buf)
     autotrigger = true,
     commit_characters = false,
     convert = function(item)
-      local kind = vim.lsp.protocol.CompletionItemKind[item.kind]
-      return { kind = Utils.icons.kind.v1[kind] or kind, menu = "lsp" }
+      local name = vim.lsp.protocol.CompletionItemKind[item.kind]
+      if not name then
+        return {}
+      end
+      return { kind = Utils.icons.kind.v1[name] or name, menu = "lsp", kind_hlgroup = "CompletionKind" .. name }
     end,
   })
 end
