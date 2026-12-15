@@ -9,46 +9,71 @@ vim.g.no_plugin_maps = true -- Disable entire built-in ftplugin mappings to avoi
 
 local autotag = require("nvim-ts-autotag")
 local context = require("treesitter-context")
+local parsers = require("nvim-treesitter.parsers")
 local treesitter = require("nvim-treesitter")
 
-treesitter.setup()
-
 local ensure_installed = {
-  "lua",
-  "markdown",
-  "markdown_inline",
   "regex",
-  "vimdoc",
 }
+
+local function apply(buf)
+  vim.bo[buf].syntax = "ON"
+  vim.bo[buf].indentexpr = treesitter.indentexpr
+
+  if buf ~= vim.api.nvim_get_current_buf() then
+    return
+  end
+
+  vim.wo.foldlevel = 99
+  vim.wo.foldmethod = "expr"
+  vim.wo.foldexpr = vim.treesitter.foldexpr
+  vim.wo.foldtext = vim.lsp.foldtext
+end
+
+local attempted = {}
+
+local function enable(buf, lang, retry)
+  if pcall(vim.treesitter.start, buf, lang) then
+    apply(buf)
+    return
+  end
+
+  if retry or attempted[lang] or not parsers[lang] then
+    return
+  end
+
+  attempted[lang] = true
+  treesitter.install(lang):await(function()
+    if vim.api.nvim_buf_is_valid(buf) then
+      enable(buf, lang, true)
+    end
+  end)
+end
 
 vim.api.nvim_create_autocmd("FileType", {
   desc = "Enable Treesitter",
-  pattern = { "*" },
+  pattern = "*",
   callback = function(args)
-    local buf = args.buf
-    local filetype = vim.bo[buf].filetype
-    local language = vim.treesitter.language.get_lang(filetype) or filetype
-    local parsers = vim.tbl_extend("force", ensure_installed, { language })
-    local available = vim.g.ts_available or treesitter.get_available()
-
-    if not vim.tbl_contains(available, language) then
+    if vim.bo[args.buf].buftype ~= "" then
       return
     end
 
-    treesitter.install(parsers):await(function()
-      if not vim.treesitter.language.add(language) then
-        return
-      end
+    local filetype = vim.bo[args.buf].filetype
+    enable(args.buf, vim.treesitter.language.get_lang(filetype) or filetype)
+  end,
+})
 
-      if pcall(vim.treesitter.start, buf, language) then
-        vim.bo[buf].syntax = "ON"
-        vim.wo.foldlevel = 99
-        vim.wo.foldmethod = "expr"
-        vim.wo.foldexpr = vim.treesitter.foldexpr
-        vim.wo.foldtext = vim.lsp.foldtext
-        vim.bo[buf].indentexpr = treesitter.indentexpr
-      end
-    end)
+vim.api.nvim_create_autocmd("VimEnter", {
+  desc = "Install missing treesitter parsers",
+  once = true,
+  callback = function()
+    local missing = vim.tbl_filter(function(lang)
+      return not vim.treesitter.language.add(lang)
+    end, ensure_installed)
+
+    if #missing > 0 then
+      treesitter.install(missing):await(function() end)
+    end
   end,
 })
 
