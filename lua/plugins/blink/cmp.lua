@@ -62,7 +62,6 @@ blink_cmp.setup({
   sources = {
     default = {
       "npm",
-      "lazydev",
       "lsp",
       "path",
       "snippets",
@@ -80,10 +79,6 @@ blink_cmp.setup({
           only_semantic_versions = true,
           only_latest_version = false,
         },
-      },
-      lazydev = {
-        name = "lazydev",
-        module = "lazydev.integrations.blink",
       },
       lsp = {
         name = "lsp",
