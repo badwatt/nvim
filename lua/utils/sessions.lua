@@ -25,22 +25,7 @@ end
 
 ---@param msg string
 local function echo(msg)
-  local chunks = { { "(sessions) ", "WarningMsg" }, { msg } }
-
-  -- Avoid hit-enter-prompt
-  local max_width = vim.o.columns * math.max(vim.o.cmdheight - 1, 0) + vim.v.echospace
-  local out, tot_width = {}, 0
-  for _, chunk in ipairs(chunks) do
-    local text = vim.fn.strcharpart(chunk[1], 0, max_width - tot_width)
-    table.insert(out, { text, chunk[2] })
-    tot_width = tot_width + vim.fn.strdisplaywidth(text)
-    if tot_width >= max_width then
-      break
-    end
-  end
-
-  vim.cmd([[echo '' | redraw]])
-  vim.api.nvim_echo(out, true, {})
+  vim.api.nvim_echo({ { "(sessions) ", "WarningMsg" }, { msg } }, true, {})
 end
 
 ---@param msg string
