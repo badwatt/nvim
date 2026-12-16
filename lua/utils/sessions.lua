@@ -115,6 +115,13 @@ function Utils.sessions.has_valid_buffers()
   return false
 end
 
+---@return integer[]
+local function unsaved_buffers()
+  return vim.tbl_filter(function(buf)
+    return vim.bo[buf].modified and vim.bo[buf].buflisted
+  end, vim.api.nvim_list_bufs())
+end
+
 ---@param session_name? string
 ---@return string
 local function name_to_path(session_name)
@@ -183,7 +190,6 @@ function Utils.sessions.write(session_name, opts)
   end
 
   local data = new_session(session_path)
-  data.type = session_path == full_path(directory) and "global" or "local"
 
   -- edgy would be captured by :mksession, close it first
   local edgy = Utils.require_safe("edgy")
@@ -194,6 +200,10 @@ function Utils.sessions.write(session_name, opts)
   drop_excluded_buffers()
 
   vim.cmd(("mksession%s %s"):format(opts.force and "!" or "", vim.fn.fnameescape(session_path)))
+  if not is_readable_file(session_path) then
+    fail(("Could not write the session to %s."):format(session_path))
+  end
+
   data.modify_time = vim.fn.getftime(session_path)
   detected[data.name] = data
   vim.v.this_session = session_path
@@ -226,10 +236,7 @@ function Utils.sessions.read(session_name, opts)
   local data = detected[session_name]
 
   if not opts.force then
-    local unsaved = vim.tbl_filter(function(buf)
-      return vim.bo[buf].modified and vim.bo[buf].buflisted
-    end, vim.api.nvim_list_bufs())
-
+    local unsaved = unsaved_buffers()
     if #unsaved > 0 then
       fail(("There are unsaved listed buffers: %s."):format(table.concat(unsaved, ", ")))
     end
@@ -262,13 +269,14 @@ function Utils.sessions.delete(session_name, opts)
   if disabled() then
     return
   end
+  opts = vim.tbl_deep_extend("force", { force = force.delete, verbose = verbose.delete }, opts or {})
+
+  detected = detect()
   if not next(detected) then
     fail(empty_message)
   end
-  opts = vim.tbl_deep_extend("force", { force = force.delete, verbose = verbose.delete }, opts or {})
 
   local session_path = name_to_path(session_name)
-  detected = detect()
 
   session_name = vim.fn.fnamemodify(session_path, ":t")
   if not detected[session_name] then
@@ -277,7 +285,8 @@ function Utils.sessions.delete(session_name, opts)
 
   session_path = detected[session_name].path
 
-  local is_current = session_path == vim.fs.normalize(vim.v.this_session)
+  local current = vim.v.this_session ~= "" and full_path(vim.v.this_session) or ""
+  local is_current = current ~= "" and session_path == current
   if not opts.force and is_current then
     fail("Can't delete current session when `opts.force` is not `true`.")
   end
@@ -297,12 +306,7 @@ function Utils.sessions.select()
   local items = {}
 
   for name, value in pairs(Utils.sessions.detected()) do
-    table.insert(items, {
-      text = name,
-      modify_time = value.modify_time,
-      path = value.path,
-      type = value.type,
-    })
+    table.insert(items, { text = name, modify_time = value.modify_time })
   end
 
   table.sort(items, function(a, b)
