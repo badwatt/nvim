@@ -95,23 +95,18 @@ function Utils.sessions.get_latest()
   return latest_name
 end
 
+-- A session can only restore file-backed buffers, so a scratch buffer (dashboard,
+-- terminal, quickfix) is never a reason to write one.
 ---@return boolean
 function Utils.sessions.has_valid_buffers()
-  for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
-    local buflisted = vim.bo[bufnr].buflisted
-    local readonly = vim.bo[bufnr].readonly
-    local bufname = vim.api.nvim_buf_get_name(bufnr)
-
-    if buflisted and not readonly then
-      if bufname ~= "" then
-        return true
-      end
-      local line_count = vim.api.nvim_buf_line_count(bufnr)
-      if line_count > 1 or (line_count == 1 and vim.api.nvim_buf_get_lines(bufnr, 0, 1, false)[1] ~= "") then
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.bo[buf].buflisted and not vim.bo[buf].readonly then
+      if vim.bo[buf].buftype == "" and vim.api.nvim_buf_get_name(buf) ~= "" then
         return true
       end
     end
   end
+
   return false
 end
 
