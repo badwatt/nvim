@@ -5,6 +5,8 @@ vim.o.statusline = "%{%v:lua.Statusline.get()%}"
 local M = {}
 _G.Statusline = M
 
+local group = vim.api.nvim_create_augroup("Statusline", { clear = true })
+
 local icons = Utils.icons
 local section_separator = icons.lualine.separator.section.left
 local BAR_WIDTH = 10
@@ -166,8 +168,8 @@ local function refresh_problems()
   problems = table.concat(out, " ")
 end
 
-vim.api.nvim_create_autocmd({ "BufEnter", "BufFilePost", "BufWritePost" }, { callback = refresh_file })
-vim.api.nvim_create_autocmd("DiagnosticChanged", { callback = refresh_problems })
+vim.api.nvim_create_autocmd({ "BufEnter", "BufFilePost", "BufWritePost" }, { group = group, callback = refresh_file })
+vim.api.nvim_create_autocmd("DiagnosticChanged", { group = group, callback = refresh_problems })
 
 -----------------------------
 -- GIT BRANCH (cached)
@@ -198,12 +200,14 @@ end
 -- The directory is buffer-local (`:lcd` from core/autocmds/cwd.lua), so it has to
 -- follow the buffer, not just DirChanged.
 vim.api.nvim_create_autocmd({ "BufEnter", "BufReadPost", "BufWinEnter", "DirChanged" }, {
+  group = group,
   callback = function()
     cwd = vim.fn.getcwd()
   end,
 })
 
 vim.api.nvim_create_autocmd({ "BufWritePost", "FocusGained" }, {
+  group = group,
   callback = function()
     branches = {}
   end,
@@ -315,7 +319,7 @@ local function right_section()
   if vim.bo.filetype ~= "" then
     parts[#parts + 1] = sect("SlX", " " .. vim.bo.filetype)
   end
-  parts[#parts + 1] = sect("SlX", " " .. vim.o.fileencoding:upper())
+  parts[#parts + 1] = sect("SlX", " " .. (vim.o.fileencoding == "" and "utf-8" or vim.o.fileencoding):upper())
 
   if recording ~= "" then
     parts[#parts + 1] = sect("SlMacro", " " .. icons.lualine.recording .. "@" .. recording)
@@ -368,15 +372,21 @@ end
 function M.get()
   -- An exception here would print an error on every redraw.
   local ok, line = pcall(render)
-  return ok and line or sect("StatusLine", "%=")
+  if ok then
+    return line
+  end
+
+  vim.notify_once("Statusline: " .. tostring(line), vim.log.levels.ERROR)
+  return sect("StatusLine", "%=")
 end
 
 setup_highlights()
-vim.api.nvim_create_autocmd("ColorScheme", { callback = setup_highlights })
+vim.api.nvim_create_autocmd("ColorScheme", { group = group, callback = setup_highlights })
 
 -- The bar is evaluated mid-keypress, so the mode is still the previous one.
 -- Refresh once Neovim has committed the new mode.
 vim.api.nvim_create_autocmd("ModeChanged", {
+  group = group,
   callback = function()
     vim.cmd.redrawstatus()
   end,
