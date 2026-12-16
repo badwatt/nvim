@@ -2,7 +2,6 @@
 -- transparent_background, transparent floats and native LSP underlines.
 vim.cmd.colorscheme("catppuccin")
 
-vim.g.lualine = "horizon"
 
 local function palette()
   local function fg(group)

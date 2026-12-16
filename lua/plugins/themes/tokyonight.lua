@@ -6,7 +6,6 @@ tokyonight.setup({
   style = "night",
 
   transparent = true,
-  lualine_bold = true,
 
   styles = {
     comments = { italic = true },

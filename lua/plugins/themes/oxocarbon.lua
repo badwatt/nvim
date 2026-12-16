@@ -1,9 +1,7 @@
 Pack.add({ { src = "https://github.com/nyoom-engineering/oxocarbon.nvim", name = "oxocarbon" } })
 
----@param opts { transparent?: boolean, lualine?: string }
+---@param opts { transparent?: boolean }
 local setup = function(opts)
-  vim.g.lualine = opts.lualine or "auto"
-
   vim.o.background = "dark"
   vim.o.winborder = "none"
 
@@ -20,6 +18,4 @@ local setup = function(opts)
   vim.api.nvim_set_hl(0, "WinBar", { bg = "none" })
 end
 
-setup({
-  lualine = "horizon",
-})
+setup({})
