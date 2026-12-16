@@ -4,6 +4,14 @@ _G.Utils.sessions = _G.Utils.sessions or {}
 local force = { read = false, write = true, delete = true }
 local verbose = { read = false, write = true, delete = true }
 
+-- Buffers that never end up in a session. `names` are plain substrings of the
+-- buffer path; add filetypes to `filetypes`. Unmodified buffers are wiped, so a
+-- session never captures them.
+local excluded = {
+  names = { "COMMIT_EDITMSG" },
+  filetypes = { "gitcommit" },
+}
+
 ---@param path string
 ---@return string
 local function full_path(path)
@@ -126,6 +134,40 @@ local function name_to_path(session_name)
   return full_path(directory .. "/" .. session_name)
 end
 
+---@param buf integer
+---@return boolean
+local function is_excluded(buf)
+  if vim.tbl_contains(excluded.filetypes, vim.bo[buf].filetype) then
+    return true
+  end
+
+  local name = vim.api.nvim_buf_get_name(buf)
+  for _, pattern in ipairs(excluded.names) do
+    if name ~= "" and name:find(pattern, 1, true) then
+      return true
+    end
+  end
+
+  return false
+end
+
+local function drop_excluded_buffers()
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if is_excluded(buf) and not vim.bo[buf].modified then
+      pcall(vim.cmd, "silent! bwipeout! " .. buf)
+    end
+  end
+
+  for _, arg in ipairs(vim.fn.argv()) do
+    for _, pattern in ipairs(excluded.names) do
+      if arg:find(pattern, 1, true) then
+        pcall(vim.cmd, "silent! argdelete " .. vim.fn.fnameescape(arg))
+        break
+      end
+    end
+  end
+end
+
 ---@param session_name? string
 ---@param opts? { force?: boolean, verbose?: boolean }
 function Utils.sessions.write(session_name, opts)
@@ -148,6 +190,8 @@ function Utils.sessions.write(session_name, opts)
   if edgy then
     edgy.close()
   end
+
+  drop_excluded_buffers()
 
   vim.cmd(("mksession%s %s"):format(opts.force and "!" or "", vim.fn.fnameescape(session_path)))
   data.modify_time = vim.fn.getftime(session_path)
