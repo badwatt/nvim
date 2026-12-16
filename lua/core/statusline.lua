@@ -38,15 +38,13 @@ local modules = {}
 ---@return table?
 local function module(name)
   local cached = modules[name]
-  if cached then
-    return cached
+  if cached ~= nil then
+    return cached or nil
   end
 
   local ok, mod = pcall(require, name)
-  if ok then
-    modules[name] = mod
-    return mod
-  end
+  modules[name] = ok and mod or false
+  return modules[name] or nil
 end
 
 local function escape(text)
@@ -191,7 +189,7 @@ local function branch()
   return ""
 end
 
-vim.api.nvim_create_autocmd({ "BufWritePost", "FocusGained" }, {
+vim.api.nvim_create_autocmd({ "BufWritePost", "FocusGained", "DirChanged" }, {
   callback = function()
     branches = {}
   end,
@@ -363,3 +361,11 @@ vim.api.nvim_create_autocmd("ModeChanged", {
     vim.cmd.redrawstatus()
   end,
 })
+
+-- The clock is part of the bar, so refresh it even while idle.
+local clock = vim.uv.new_timer()
+clock:start(60000, 60000, function()
+  vim.schedule(function()
+    vim.cmd.redrawstatus()
+  end)
+end)
