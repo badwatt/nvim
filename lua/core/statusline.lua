@@ -9,7 +9,8 @@ local icons = Utils.icons
 local section_separator = icons.lualine.separator.section.left
 local BAR_WIDTH = 10
 
-local disabled = {
+local disabled = {}
+for _, filetype in ipairs({
   "grug-far",
   "lazygit",
   "mason",
@@ -18,7 +19,9 @@ local disabled = {
   "snacks_picker_input",
   "snacks_terminal",
   "yazi",
-}
+}) do
+  disabled[filetype] = true
+end
 
 local MODES = {
   Normal = "blue",
@@ -170,17 +173,20 @@ vim.api.nvim_create_autocmd("DiagnosticChanged", { callback = refresh_problems }
 -- GIT BRANCH (cached)
 -----------------------------
 local branches = {}
+local BRANCH_TTL = 60
+local cwd = vim.fn.getcwd()
 
 local function branch()
-  local cwd = vim.fn.getcwd()
-  if branches[cwd] ~= nil then
-    return branches[cwd]
+  local entry = branches[cwd]
+  if entry and (entry.pending or os.time() - entry.at < BRANCH_TTL) then
+    return entry.name
   end
 
-  branches[cwd] = ""
-  vim.system({ "git", "rev-parse", "--abbrev-ref", "HEAD" }, { cwd = cwd, text = true }, function(out)
+  local dir = cwd
+  branches[dir] = { name = "", pending = true }
+  vim.system({ "git", "rev-parse", "--abbrev-ref", "HEAD" }, { cwd = dir, text = true }, function(out)
     local name = out.code == 0 and vim.trim(out.stdout or "") or ""
-    branches[cwd] = name == "HEAD" and "" or name
+    branches[dir] = { name = name == "HEAD" and "" or name, at = os.time() }
     vim.schedule(function()
       vim.cmd.redrawstatus()
     end)
@@ -189,7 +195,15 @@ local function branch()
   return ""
 end
 
-vim.api.nvim_create_autocmd({ "BufWritePost", "FocusGained", "DirChanged" }, {
+-- The directory is buffer-local (`:lcd` from core/autocmds/cwd.lua), so it has to
+-- follow the buffer, not just DirChanged.
+vim.api.nvim_create_autocmd({ "BufEnter", "BufReadPost", "BufWinEnter", "DirChanged" }, {
+  callback = function()
+    cwd = vim.fn.getcwd()
+  end,
+})
+
+vim.api.nvim_create_autocmd({ "BufWritePost", "FocusGained" }, {
   callback = function()
     branches = {}
   end,
@@ -205,7 +219,7 @@ local function mode()
     return "Insert", "INSERT"
   elseif m:find("^R") then
     return "Replace", "REPLACE"
-  elseif m:find("^[vV\22]") then
+  elseif m:find("^[vV\22sS]") then
     return "Visual", "VISUAL"
   elseif m == "c" then
     return "Command", "COMMAND"
@@ -330,9 +344,9 @@ function M.clock()
   return os.date("%H:%M")
 end
 
-function M.get()
+local function render()
   local buf = vim.api.nvim_get_current_buf()
-  if vim.tbl_contains(disabled, vim.bo[buf].filetype) then
+  if disabled[vim.bo[buf].filetype] then
     return sect("StatusLine", "%=")
   end
 
@@ -351,6 +365,12 @@ function M.get()
     .. sect("SlZ", "  " .. icons.lualine.clock .. M.clock() .. " ")
 end
 
+function M.get()
+  -- An exception here would print an error on every redraw.
+  local ok, line = pcall(render)
+  return ok and line or sect("StatusLine", "%=")
+end
+
 setup_highlights()
 vim.api.nvim_create_autocmd("ColorScheme", { callback = setup_highlights })
 
@@ -363,8 +383,14 @@ vim.api.nvim_create_autocmd("ModeChanged", {
 })
 
 -- The clock is part of the bar, so refresh it even while idle.
-local clock = vim.uv.new_timer()
-clock:start(60000, 60000, function()
+if _G.StatuslineClock then
+  pcall(function()
+    _G.StatuslineClock:stop()
+  end)
+end
+
+_G.StatuslineClock = vim.uv.new_timer()
+_G.StatuslineClock:start(60000, 60000, function()
   vim.schedule(function()
     vim.cmd.redrawstatus()
   end)
