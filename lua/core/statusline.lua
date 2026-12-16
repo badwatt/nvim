@@ -302,6 +302,26 @@ local function left_section()
   return table.concat(parts)
 end
 
+local filetype_cache = {}
+
+---@param filetype string
+---@return string, string?
+local function filetype_icon(filetype)
+  local cached = filetype_cache[filetype]
+  if cached then
+    return cached[1], cached[2]
+  end
+
+  local icons_mod = module("mini.icons")
+  if not icons_mod then
+    return "", nil
+  end
+
+  local icon, highlight = icons_mod.get("filetype", filetype)
+  filetype_cache[filetype] = { icon, highlight }
+  return icon, highlight
+end
+
 local function right_section()
   local parts = {}
   local agent = sidekick()
@@ -317,7 +337,11 @@ local function right_section()
   end
 
   if vim.bo.filetype ~= "" then
-    parts[#parts + 1] = sect("SlX", " " .. vim.bo.filetype)
+    local filetype = vim.bo.filetype
+    local icon, highlight = filetype_icon(filetype)
+    parts[#parts + 1] = sect("SlX", " ")
+      .. (icon ~= "" and sect(highlight or "SlX", icon .. " ") or "")
+      .. sect("SlX", filetype)
   end
   parts[#parts + 1] = sect("SlX", " " .. (vim.o.fileencoding == "" and "utf-8" or vim.o.fileencoding):upper())
 
