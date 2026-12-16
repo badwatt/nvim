@@ -56,10 +56,10 @@ local function escape(text)
   return (text:gsub("%%", "%%%%"))
 end
 
----@param group string
+---@param group_ string
 ---@param text string
-local function sect(group, text)
-  return "%#" .. group .. "#" .. text
+local function sect(group_, text)
+  return "%#" .. group_ .. "#" .. text
 end
 
 -----------------------------
@@ -214,94 +214,8 @@ vim.api.nvim_create_autocmd({ "BufWritePost", "FocusGained" }, {
 })
 
 -----------------------------
--- SECTIONS
+-- COMPONENTS
 -----------------------------
-local function mode()
-  local m = vim.api.nvim_get_mode().mode
-
-  if m:find("^i") then
-    return "Insert", "INSERT"
-  elseif m:find("^R") then
-    return "Replace", "REPLACE"
-  elseif m:find("^[vV\22sS]") then
-    return "Visual", "VISUAL"
-  elseif m == "c" then
-    return "Command", "COMMAND"
-  elseif m:find("^t") then
-    return "Terminal", "TERMINAL"
-  end
-
-  return "Normal", "NORMAL"
-end
-
-local function diff()
-  local stats = vim.b.gitsigns_status_dict
-  if not stats then
-    return ""
-  end
-
-  local out = {}
-  for _, item in ipairs({
-    { "added", "SlAdded", "added" },
-    { "changed", "SlChanged", "modified" },
-    { "removed", "SlRemoved", "removed" },
-  }) do
-    local count = stats[item[1]]
-    if count and count > 0 then
-      out[#out + 1] = sect(item[2], icons.diff[item[3]] .. " " .. count)
-    end
-  end
-
-  return table.concat(out, " ")
-end
-
-local function arrow()
-  local statusline = module("arrow.statusline")
-  if statusline and statusline.is_on_arrow_file() then
-    return sect("SlArrow", statusline.text_for_statusline_with_icons() .. " ")
-  end
-  return ""
-end
-
-local function sidekick()
-  local status = module("sidekick.status")
-  if status and status.get() ~= nil then
-    return sect("SlX", icons.core.ai.copilot .. " ")
-  end
-  return ""
-end
-
----@param percent integer
----@return string
-local function progress_bar(percent)
-  local filled = math.floor(percent * BAR_WIDTH / 100 + 0.5)
-  return sect("SlBarFill", string.rep("█", filled)) .. sect("SlBarEmpty", string.rep("░", BAR_WIDTH - filled))
-end
-
-local function left_section()
-  local name, label = mode()
-  local parts = { sect("SlMode" .. name, " " .. icons.lualine.logo.vim .. " " .. label .. " ") }
-  local git = branch()
-
-  if git ~= "" then
-    parts[#parts + 1] = sect("SlSep" .. name, section_separator)
-    parts[#parts + 1] = sect("SlB" .. name, " " .. icons.lualine.git.commit .. escape(git) .. " ")
-    parts[#parts + 1] = sect("SlSepBC", section_separator)
-  else
-    parts[#parts + 1] = sect("SlSepM" .. name, section_separator)
-  end
-
-  if problems ~= "" then
-    parts[#parts + 1] = sect("SlC", " ") .. problems .. sect("SlC", " ")
-  end
-  if directory ~= "" then
-    parts[#parts + 1] = sect("SlC", " " .. directory .. " " .. icons.core.arrows.double.right .. " ")
-  end
-  parts[#parts + 1] = sect(vim.bo.modified and "SlFileModified" or "SlFile", file .. " ")
-
-  return table.concat(parts)
-end
-
 local filetype_cache = {}
 
 ---@param filetype string
@@ -322,50 +236,190 @@ local function filetype_icon(filetype)
   return icon, highlight
 end
 
-local function right_section()
-  local parts = {}
-  local agent = sidekick()
-  local recording = vim.fn.reg_recording()
-
-  if agent ~= "" then
-    parts[#parts + 1] = agent
-  end
-
-  local changes = diff()
-  if changes ~= "" then
-    parts[#parts + 1] = sect("SlX", " ") .. changes
-  end
-
-  if vim.bo.filetype ~= "" then
-    local filetype = vim.bo.filetype
-    local icon, highlight = filetype_icon(filetype)
-    parts[#parts + 1] = sect("SlX", " ")
-      .. (icon ~= "" and sect(highlight or "SlX", icon .. " ") or "")
-      .. sect("SlX", filetype)
-  end
-  parts[#parts + 1] = sect("SlX", " " .. (vim.o.fileencoding == "" and "utf-8" or vim.o.fileencoding):upper())
-
-  if recording ~= "" then
-    parts[#parts + 1] = sect("SlMacro", " " .. icons.lualine.recording .. "@" .. recording)
-  end
-
-  return table.concat(parts) .. sect("SlX", " ")
+local function progress_bar(percent)
+  local filled = math.floor(percent * BAR_WIDTH / 100 + 0.5)
+  return sect("SlBarFill", string.rep("█", filled)) .. sect("SlBarEmpty", string.rep("░", BAR_WIDTH - filled))
 end
 
-local function position_section()
-  local cursor = vim.api.nvim_win_get_cursor(0)
-  local line = cursor[1]
-  local percent = math.floor(line / math.max(vim.api.nvim_buf_line_count(0), 1) * 100)
-  local parts = { sect("SlY", "") }
-
-  local bookmark = arrow()
-  if bookmark ~= "" then
-    parts[#parts + 1] = " " .. bookmark
+local function diff_stats()
+  local stats = vim.b.gitsigns_status_dict
+  if not stats then
+    return ""
   end
 
-  parts[#parts + 1] = " " .. progress_bar(percent) .. " " .. line .. ":" .. (cursor[2] + 1) .. " "
+  local out = {}
+  for _, item in ipairs({
+    { "added", "SlAdded", "added" },
+    { "changed", "SlChanged", "modified" },
+    { "removed", "SlRemoved", "removed" },
+  }) do
+    local count = stats[item[1]]
+    if count and count > 0 then
+      out[#out + 1] = sect(item[2], icons.diff[item[3]] .. " " .. count)
+    end
+  end
 
-  return table.concat(parts)
+  return table.concat(out, " ")
+end
+
+local function arrow_text()
+  local statusline = module("arrow.statusline")
+  if statusline and statusline.is_on_arrow_file() then
+    return sect("SlArrow", statusline.text_for_statusline_with_icons())
+  end
+  return ""
+end
+
+local function sidekick_text()
+  local status = module("sidekick.status")
+  if status and status.get() ~= nil then
+    return sect("SlX", icons.core.ai.copilot)
+  end
+  return ""
+end
+
+--- Every component returns its own text, including the padding it needs.
+local components = {
+  mode = function(ctx)
+    return sect("SlMode" .. ctx.mode_name, " " .. icons.lualine.logo.vim .. " " .. ctx.mode_label .. " ")
+  end,
+
+  git = function(ctx)
+    if ctx.git == "" then
+      return ""
+    end
+    return sect("SlB" .. ctx.mode_name, " " .. icons.lualine.git.commit .. escape(ctx.git) .. " ")
+  end,
+
+  diagnostics = function()
+    return problems == "" and "" or (sect("SlC", " ") .. problems .. sect("SlC", " "))
+  end,
+
+  path = function()
+    return directory == "" and ""
+      or sect("SlC", " " .. directory .. " " .. icons.core.arrows.double.right .. " ")
+  end,
+
+  file = function()
+    return sect(vim.bo.modified and "SlFileModified" or "SlFile", file .. " ")
+  end,
+
+  sidekick = function()
+    local text = sidekick_text()
+    return text == "" and "" or (text .. " ")
+  end,
+
+  diff = function()
+    local text = diff_stats()
+    return text == "" and "" or (sect("SlX", " ") .. text)
+  end,
+
+  filetype = function()
+    local filetype = vim.bo.filetype
+    if filetype == "" then
+      return ""
+    end
+
+    local icon, highlight = filetype_icon(filetype)
+    if icon == "" then
+      return sect("SlX", " " .. filetype)
+    end
+    return sect("SlX", " ") .. sect(highlight or "SlX", icon .. " ") .. sect("SlX", filetype)
+  end,
+
+  encoding = function()
+    return sect("SlX", " " .. (vim.o.fileencoding == "" and "utf-8" or vim.o.fileencoding):upper())
+  end,
+
+  macro = function()
+    local recording = vim.fn.reg_recording()
+    if recording == "" then
+      return ""
+    end
+    return sect("SlMacro", " " .. icons.lualine.recording .. "@" .. recording)
+  end,
+
+  arrow = function()
+    local text = arrow_text()
+    return text == "" and "" or (" " .. text)
+  end,
+
+  position = function()
+    local cursor = vim.api.nvim_win_get_cursor(0)
+    local line = cursor[1]
+    local percent = math.floor(line / math.max(vim.api.nvim_buf_line_count(0), 1) * 100)
+    return sect("SlY", "") .. " " .. progress_bar(percent) .. " " .. line .. ":" .. (cursor[2] + 1) .. " "
+  end,
+
+  clock = function()
+    return sect("SlZ", "  " .. icons.lualine.clock .. M.clock() .. " ")
+  end,
+}
+
+--- Visual section of the components that need a powerline transition.
+local bands = { mode = "a", git = "b" }
+
+-----------------------------
+-- LAYOUT
+-----------------------------
+-- Reorder or move any component between the two lists. Sections `a` and `b`
+-- (mode and git) get a powerline transition into `c`, the rest share its colour.
+local layout = {
+  left = { "mode", "git", "diagnostics", "path", "file" },
+  right = { "sidekick", "diff", "filetype", "encoding", "macro", "arrow", "position", "clock" },
+}
+
+local TRANSITIONS = {
+  ab = function(ctx)
+    return "SlSep" .. ctx.mode_name
+  end,
+  bc = function()
+    return "SlSepBC"
+  end,
+  ac = function(ctx)
+    return "SlSepM" .. ctx.mode_name
+  end,
+}
+
+local function render_side(names, ctx)
+  local out, band = {}, nil
+
+  for _, name in ipairs(names) do
+    local text = components[name](ctx)
+
+    if text ~= "" then
+      local next_band = bands[name]
+      if band and next_band and band ~= next_band then
+        local transition = TRANSITIONS[band .. next_band]
+        if transition then
+          out[#out + 1] = sect(transition(ctx), section_separator)
+        end
+      end
+
+      band = next_band or band
+      out[#out + 1] = text
+    end
+  end
+
+  return table.concat(out)
+end
+
+local function mode()
+  local m = vim.api.nvim_get_mode().mode
+
+  if m:find("^i") then
+    return "Insert", "INSERT"
+  elseif m:find("^R") then
+    return "Replace", "REPLACE"
+  elseif m:find("^[vV\22sS]") then
+    return "Visual", "VISUAL"
+  elseif m == "c" then
+    return "Command", "COMMAND"
+  elseif m:find("^t") then
+    return "Terminal", "TERMINAL"
+  end
+
+  return "Normal", "NORMAL"
 end
 
 function M.clock()
@@ -385,12 +439,10 @@ local function render()
     refresh_problems()
   end
 
-  return sect("StatusLine", "")
-    .. left_section()
-    .. "%="
-    .. right_section()
-    .. position_section()
-    .. sect("SlZ", "  " .. icons.lualine.clock .. M.clock() .. " ")
+  local mode_name, mode_label = mode()
+  local ctx = { mode_name = mode_name, mode_label = mode_label, git = branch() }
+
+  return sect("StatusLine", "") .. render_side(layout.left, ctx) .. "%=" .. render_side(layout.right, ctx)
 end
 
 function M.get()
