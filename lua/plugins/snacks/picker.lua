@@ -15,6 +15,7 @@ M.config = {
     },
     win = {
       input = {
+        wo = { virtualedit = "all" },
         keys = {
           ["<Esc>"] = { "close", mode = { "n", "i" } },
           ["<c-c>"] = false,
