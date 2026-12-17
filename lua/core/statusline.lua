@@ -258,7 +258,7 @@ local function diff_stats()
   }) do
     local count = stats[item[1]]
     if count and count > 0 then
-      out[#out + 1] = sect(item[2], icons.diff[item[3]] .. " " .. count)
+      out[#out + 1] = sect(item[2], icons.diff[item[3]] .. count)
     end
   end
 
@@ -327,7 +327,7 @@ local components = {
 
   diff = function()
     local text = diff_stats()
-    return text == "" and "" or (sect("SlX", " ") .. text)
+    return text == "" and "" or (sect("SlX", " ") .. text .. " ")
   end,
 
   filetype = function()
