@@ -357,6 +357,7 @@ local components = {
 }
 
 --- Visual section of the components that need a powerline transition.
+--- Everything not listed here belongs to the `c` band.
 local bands = { mode = "a", git = "b" }
 
 -----------------------------
@@ -388,15 +389,15 @@ local function render_side(names, ctx)
     local text = components[name](ctx)
 
     if text ~= "" then
-      local next_band = bands[name]
-      if band and next_band and band ~= next_band then
+      local next_band = bands[name] or "c"
+      if band and band ~= next_band then
         local transition = TRANSITIONS[band .. next_band]
         if transition then
           out[#out + 1] = sect(transition(ctx), section_separator)
         end
       end
 
-      band = next_band or band
+      band = next_band
       out[#out + 1] = text
     end
   end
