@@ -123,6 +123,9 @@ local function setup_highlights()
   set("SlFile", { fg = c.text, bg = background, bold = true })
   set("SlFileModified", { fg = c.text, bg = background, bold = true, italic = true })
   set("SlMacro", { fg = c.red, bg = background, bold = true })
+  set("SlAgent", { fg = c.mauve, bg = background })
+  set("SlAgentBusy", { fg = c.yellow, bg = background })
+  set("SlAgentError", { fg = c.red, bg = background })
   set("SlArrow", { fg = c.peach, bg = background, bold = true })
   set("SlBarFill", { fg = c.blue, bg = background })
   set("SlBarEmpty", { fg = c.overlay0, bg = background })
@@ -272,10 +275,23 @@ end
 
 local function sidekick_text()
   local status = module("sidekick.status")
-  if status and status.get() ~= nil then
-    return sect("SlX", icons.core.ai.copilot)
+  if not status then
+    return ""
   end
-  return ""
+
+  local current = status.get()
+  if not current then
+    return ""
+  end
+
+  local group = "SlAgent"
+  if current.kind == "Error" then
+    group = "SlAgentError"
+  elseif current.busy then
+    group = "SlAgentBusy"
+  end
+
+  return sect(group, icons.core.ai.copilot)
 end
 
 --- Every component returns its own text, including the padding it needs.
