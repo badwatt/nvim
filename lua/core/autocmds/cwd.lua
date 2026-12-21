@@ -10,10 +10,7 @@ vim.api.nvim_create_autocmd({ "BufNewFile", "BufReadPost" }, {
       return
     end
 
-    local dir = vim.fs.root(args.buf, { ".git" })
-    if not dir then
-      dir = vim.fn.isdirectory(path) == 1 and path or vim.fs.dirname(path)
-    end
+    local dir = vim.fn.isdirectory(path) == 1 and path or vim.fs.dirname(path)
 
     if dir and vim.fn.isdirectory(dir) == 1 then
       vim.fn.chdir(dir, "buffer")
